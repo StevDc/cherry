@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CherrySock · Clasificador de Tomates Cherry</title>
+<meta name="description" content="Tríptico informativo del clasificador automático de tomates cherry con brazo robótico, sensor de color y ESP32. Taller de Robótica, Grupo 1.">
+<meta name="theme-color" content="#c4262e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --rojo:#c4262e; --rojo-osc:#9e1d24; --negro:#141414; --negro-2:#1d1d1d;
+    --crema:#f6f1ea; --blanco:#fff; --gris:#5f5f5f; --gris-claro:#e6e0d8;
+    --amarillo:#f2b632; --verde:#3e9b4f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"Montserrat",system-ui,sans-serif;background:#2a2a2a;color:var(--negro);line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{line-height:1.1;font-weight:800;letter-spacing:-.01em}
+  .etq{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rojo)}
+
+  /* Barra superior */
+  .barra{position:sticky;top:0;z-index:10;display:flex;justify-content:center;gap:8px;padding:10px 16px;background:rgba(20,20,20,.92);backdrop-filter:blur(8px)}
+  .barra a{color:#fff;text-decoration:none;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;border:1px solid #444;border-radius:999px}
+  .barra a:hover,.barra a:focus-visible{background:var(--rojo);border-color:var(--rojo)}
+
+  /* Caras del tríptico */
+  .cara{max-width:1200px;margin:24px auto;display:grid;grid-template-columns:1fr;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .cara-titulo{max-width:1200px;margin:32px auto 0;padding:0 16px;color:#bbb;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+  .panel{padding:36px 24px;position:relative;min-height:auto}
+  .panel + .panel{border-top:1px dashed rgba(0,0,0,.15)}
+  @media (min-width:900px){
+    .cara{grid-template-columns:repeat(3,1fr);margin:16px auto 32px}
+    .panel{padding:44px 32px;min-height:780px}
+    .panel + .panel{border-top:none;border-left:1px dashed rgba(0,0,0,.15)}
+    .cara-titulo{padding:0}
+  }
+  .claro{background:var(--crema)}
+  .blanco{background:var(--blanco)}
+  .oscuro{background:var(--negro);color:#f2f2f2}
+  .oscuro .panel + .panel,.panel.oscuro + .panel{border-color:rgba(255,255,255,.15)}
+
+  /* Portada */
+  .portada{background:var(--negro);color:#fff;display:flex;flex-direction:column;overflow:hidden}
+  .portada::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:var(--rojo)}
+  .portada .marca{font-size:1.5rem;font-weight:900;letter-spacing:.02em}
+  .portada .marca span{color:var(--rojo)}
+  .portada .grupo{font-size:.8rem;font-weight:700;color:#aaa;margin-top:2px}
+  .portada h1{font-size:clamp(2rem,7vw,2.6rem);margin:28px 0 14px}
+  .portada .sub{color:#c9c9c9;font-size:.95rem;max-width:34ch}
+  .fila-tomates{display:flex;gap:10px;margin:32px 0;align-items:flex-end}
+  .fila-tomates svg{width:54px;height:54px}
+  .fila-tomates svg:nth-child(2){width:64px;height:64px}
+  .creditos{margin-top:auto;padding-top:24px;border-top:2px solid var(--rojo)}
+  .creditos h3{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rojo);margin-bottom:8px}
+  .creditos ul{list-style:none;columns:2;column-gap:14px;font-size:.82rem;color:#ddd}
+  .creditos li{break-inside:avoid;padding:2px 0}
+  .creditos .docente{margin-top:14px;font-size:.82rem;color:#ddd}
+
+  /* Títulos de panel */
+  .panel h2{font-size:1.55rem;margin:6px 0 16px}
+  .panel h2 em{font-style:normal;color:var(--rojo)}
+  .intro{color:var(--gris);font-size:.92rem;margin-bottom:20px}
+  .oscuro .intro{color:#b9b9b9}
+
+  /* Tarjetas */
+  .tarjetas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tarjeta{padding:14px;color:#fff;font-size:.8rem;line-height:1.4}
+  .tarjeta b{display:block;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+  .t-rojo{background:var(--rojo)} .t-negro{background:var(--negro-2)}
+
+  .cambio{margin-top:24px;background:var(--negro);color:#fff;padding:18px}
+  .cambio .de-a{display:flex;align-items:center;gap:10px;font-weight:800;font-size:.95rem}
+  .cambio .de-a s{color:#888;text-decoration-thickness:2px;text-decoration-color:var(--rojo)}
+  .cambio .flecha{color:var(--rojo);font-size:1.3rem}
+  .cambio p{font-size:.8rem;color:#c9c9c9;margin-top:8px}
+  .cambio .conserva{margin-top:12px;padding-top:10px;border-top:2px solid var(--rojo);font-size:.8rem;font-weight:600}
+
+  /* Objetivos */
+  .og{background:var(--negro);color:#fff;border-left:6px solid var(--rojo);padding:16px;font-size:.86rem;font-weight:600;margin-bottom:20px}
+  .og span{display:block;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rojo);margin-bottom:6px}
+  .lista-num{list-style:none;counter-reset:n;display:grid;gap:12px}
+  .lista-num li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:.8rem;color:var(--gris)}
+  .lista-num li::before{content:counter(n);width:28px;height:28px;border-radius:50%;background:var(--negro);color:#fff;font-weight:800;font-size:.8rem;display:grid;place-items:center}
+  .lista-num li:nth-child(odd)::before{background:var(--rojo)}
+  .lista-num b{display:block;color:var(--negro);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+
+  /* Componentes */
+  .comp{display:grid;gap:10px;margin-bottom:22px}
+  .comp div{border-left:4px solid var(--rojo);padding:2px 0 2px 12px}
+  .comp b{display:block;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+  .comp span{font-size:.8rem;color:#bdbdbd}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 22px}
+  .chip{font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;background:#2b2b2b;color:#eee;border:1px solid #3a3a3a}
+  .chip.r{background:var(--rojo);border-color:var(--rojo)}
+
+  .presu{background:#1f1f1f;padding:16px}
+  .presu .total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .presu .total b{font-size:1.6rem;font-weight:900;color:#fff}
+  .presu .total span{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#aaa}
+  .barra-presu{display:flex;height:12px;overflow:hidden;border-radius:2px;margin-bottom:10px}
+  .barra-presu i{display:block}
+  .leyenda{display:grid;gap:4px;font-size:.76rem;color:#ccc}
+  .leyenda div{display:flex;align-items:center;gap:8px}
+  .leyenda i{width:10px;height:10px;display:inline-block}
+  .leyenda em{font-style:normal;margin-left:auto;font-weight:700;color:#fff}
+
+  /* Flujo */
+  .flujo{list-style:none;display:grid;gap:0}
+  .flujo li{position:relative;padding:0 0 16px 34px;font-size:.8rem;color:var(--gris)}
+  .flujo li::before{content:"";position:absolute;left:9px;top:22px;bottom:0;width:2px;background:var(--gris-claro)}
+  .flujo li:last-child::before{display:none}
+  .flujo .p{position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--negro);color:#fff;font-size:.66rem;font-weight:800;display:grid;place-items:center}
+  .flujo .p.r{background:var(--rojo)}
+  .flujo b{display:block;color:var(--negro);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+  .cestas{display:flex;gap:6px;margin-top:8px}
+  .cesta{flex:1;display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:700;padding:6px 8px;border-radius:4px;background:#fff;border:1px solid var(--gris-claro);color:var(--negro)}
+  .cesta svg{width:18px;height:18px;flex:none}
+
+  .desatorador{margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .desatorador div{background:var(--negro);color:#fff;padding:12px 6px}
+  .desatorador div:nth-child(2){background:var(--rojo)}
+  .desatorador b{display:block;font-size:1.2rem;font-weight:900}
+  .desatorador span{font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:#ddd}
+
+  .wifi{margin-top:20px;display:flex;align-items:center;gap:10px;padding:12px;border:1px dashed var(--rojo);font-size:.78rem;color:var(--gris)}
+  .wifi svg{width:40px;height:40px;flex:none}
+  .wifi b{color:var(--negro)}
+
+  /* Pruebas */
+  .pruebas{width:100%;border-collapse:collapse;font-size:.78rem}
+  .pruebas th{text-align:left;font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rojo);border-bottom:2px solid var(--negro);padding:6px 4px}
+  .pruebas td{padding:9px 4px;border-bottom:1px solid var(--gris-claro);vertical-align:top;color:var(--gris)}
+  .pruebas td:first-child{font-weight:800;color:var(--negro);text-transform:uppercase;font-size:.72rem;width:42%}
+  .meta{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .meta div{padding:14px 4px;background:var(--rojo);color:#fff}
+  .meta div:nth-child(2){background:var(--negro)}
+  .meta b{display:block;font-size:1.5rem;font-weight:900;line-height:1}
+  .meta span{font-size:.64rem;text-transform:uppercase;letter-spacing:.06em}
+  .cierre{margin-top:24px;padding-top:16px;border-top:2px solid var(--negro);font-size:.78rem;color:var(--gris)}
+  .cierre b{color:var(--negro)}
+
+  footer{text-align:center;color:#999;font-size:.74rem;padding:8px 16px 40px}
+  footer a{color:#ddd}
+
+  /* Impresión: A4 horizontal, una cara por hoja */
+  @page{size:A4 landscape;margin:0}
+  @media print{
+    body{background:#fff}
+    .barra,.cara-titulo,footer{display:none}
+    .cara{grid-template-columns:repeat(3,1fr);box-shadow:none;margin:0;max-width:none;height:210mm;page-break-after:always;break-after:page}
+    .panel{min-height:0;height:210mm;padding:12mm 9mm;overflow:hidden;font-size:90%}
+    .panel + .panel{border-top:none;border-left:1px dashed rgba(0,0,0,.2)}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="tomate" viewBox="0 0 64 64">
+      <circle cx="32" cy="36" r="24" fill="currentColor"/>
+      <ellipse cx="23" cy="28" rx="6" ry="4" fill="#fff" opacity=".35"/>
+      <path d="M32 14 l-9 -4 6 7 -10 1 11 3 -4 7 6 -6 6 6 -4 -7 11 -3 -10 -1 6 -7z" fill="#2f7d3a"/>
+      <rect x="31" y="6" width="2.5" height="9" rx="1" fill="#2f7d3a"/>
+    </symbol>
+  </defs>
+</svg>
+
+<nav class="barra" aria-label="Caras del tríptico">
+  <a href="#cara-a">Cara A</a>
+  <a href="#cara-b">Cara B</a>
+</nav>
+
+<!-- ============ CARA A ============ -->
+<p class="cara-titulo" id="cara-a">Cara A · Presentación</p>
+<section class="cara">
+
+  <!-- Portada -->
+  <article class="panel portada">
+    <div class="marca">CHERRY<span>SOCK</span></div>
+    <div class="grupo">Grupo 1 · Taller de Robótica</div>
+
+    <h1>Clasificador automático de tomates cherry</h1>
+    <p class="sub">Un brazo robótico que lee el color de cada tomate y lo deja en su cesta según su grado de maduración.</p>
+
+    <div class="fila-tomates" aria-hidden="true">
+      <svg style="color:var(--verde)"><use href="#tomate"/></svg>
+      <svg style="color:var(--rojo)"><use href="#tomate"/></svg>
+      <svg style="color:var(--amarillo)"><use href="#tomate"/></svg>
+    </div>
+
+    <div class="creditos">
+      <h3>Integrantes</h3>
+      <ul>
+        <li>Suica Salcedo, A.</li>
+        <li>Vergara Morales, M.</li>
+        <li>Retamozo Gutierrez, Y.</li>
+        <li>De la Cruz Villugas, K.</li>
+        <li>De la Cruz Cayao, B.</li>
+        <li>Ochoa Mejía, I.</li>
+      </ul>
+      <p class="docente"><b style="color:var(--rojo)">Docente:</b> Mg. Gavidia Panesi, P.</p>
+    </div>
+  </article>
+
+  <!-- Contexto -->
+  <article class="panel blanco">
+    <p class="etq">El reto</p>
+    <h2>Contexto y <em>problemática</em></h2>
+    <p class="intro">La clasificación manual del tomate cherry es lenta y poco uniforme. El proyecto la automatiza.</p>
+
+    <div class="tarjetas">
+      <div class="tarjeta t-rojo"><b>Selección</b>Se clasifica por color, según el grado de maduración.</div>
+      <div class="tarjeta t-negro"><b>Proceso manual</b>Lento, repetitivo y con muy poca uniformidad.</div>
+      <div class="tarjeta t-negro"><b>Viabilidad</b>Su tamaño (2.2 a 2.9 cm) y forma esférica permiten manipularlo mecánicamente.</div>
+      <div class="tarjeta t-rojo"><b>Impacto</b>Menos trabajo manual y resultados más uniformes.</div>
+    </div>
+
+    <div class="cambio">
+      <p class="etq">Cambio de alternativa</p>
+      <div class="de-a" style="margin-top:8px"><s>Medias</s><span class="flecha">→</span><span>Tomates cherry</span></div>
+      <p>Las medias se doblan y se enredan. Los tomates, en cambio, pueden guiarse en fila con una tolva.</p>
+      <p class="conserva">Se conserva el brazo, el sensor de color y el control.</p>
+    </div>
+  </article>
+
+  <!-- Objetivos -->
+  <article class="panel claro">
+    <p class="etq">Lo que buscamos</p>
+    <h2>Objetivos del <em>proyecto</em></h2>
+    <div class="og"><span>Objetivo general</span>Desarrollar un prototipo que alimente tomates cherry desde una tolva, identifique su color con un sensor y los deposite con un brazo robótico en la cesta correspondiente.</div>
+
+    <ol class="lista-num">
+      <li><div><b>Tolva</b>Conducir los tomates evitando atascos frecuentes.</div></li>
+      <li><div><b>Presentación</b>Un solo tomate disponible para el brazo en 9 de cada 10 ciclos.</div></li>
+      <li><div><b>Sensor de color</b>Calibrar el TCS34725 con muestras reales e iluminación controlada.</div></li>
+      <li><div><b>Brazo y pinza</b>Sujetar el tomate sin dañarlo.</div></li>
+      <li><div><b>Programa de control</b>Lectura, clasificación, movimientos y acción ante lecturas no confiables en la ESP32.</div></li>
+      <li><div><b>Integración total</b>Todo montado en disposición fija, sin USB al computador.</div></li>
+      <li><div><b>Pruebas</b>Lote de 30 tomates con 90 % de clasificaciones correctas.</div></li>
+    </ol>
+  </article>
+</section>
+
+<!-- ============ CARA B ============ -->
+<p class="cara-titulo" id="cara-b">Cara B · Cómo funciona</p>
+<section class="cara">
+
+  <!-- Hardware -->
+  <article class="panel oscuro">
+    <p class="etq">Hardware</p>
+    <h2>Diseño y <em>componentes</em></h2>
+    <p class="intro">Brazo impreso en 3D en PETG a partir de un modelo de GrabCAD, adaptado de 6 a 5 ejes y con una pinza rediseñada para objetos esféricos.</p>
+
+    <div class="comp">
+      <div><b>Control principal</b><span>2× ESP32 WROOM-32 con expansor de pines.</span></div>
+      <div><b>Sensor de color</b><span>TCS34725, calibrado con muestras reales.</span></div>
+      <div><b>Driver PWM</b><span>PCA9685 (16 canales, I2C) para mover los 5 ejes.</span></div>
+      <div><b>Actuadores</b><span>3× MG996R (torque alto) + 2× SG90 (movimientos finos).</span></div>
+      <div><b>Alimentación</b><span>Adaptador 12 V 5 A + step-down XL4016 a 5 V.</span></div>
+      <div><b>Tolva</b><span>Carpintería y acrílico, con forma de "Y" que alinea los tomates en fila.</span></div>
+    </div>
+
+    <p class="etq" style="color:#aaa">Librerías</p>
+    <div class="chips">
+      <span class="chip r">WiFi.h</span><span class="chip">Wire.h</span>
+      <span class="chip">Adafruit_PWMServoDriver</span><span class="chip">Adafruit_TCS34725</span>
+      <span class="chip">ESP32Servo</span><span class="chip">HTTPClient</span>
+    </div>
+
+    <div class="presu">
+      <div class="total"><span>Presupuesto estimado</span><b>S/ 530.50</b></div>
+      <div class="barra-presu" role="img" aria-label="Electrónica 51 %, estructura 46 %, adicionales 3 %">
+        <i style="width:51.2%;background:var(--rojo)"></i>
+        <i style="width:45.8%;background:#eee"></i>
+        <i style="width:3%;background:#777"></i>
+      </div>
+      <div class="leyenda">
+        <div><i style="background:var(--rojo)"></i>Componentes electrónicos<em>S/ 271.50</em></div>
+        <div><i style="background:#eee"></i>Estructura y ensamblaje<em>S/ 243.00</em></div>
+        <div><i style="background:#777"></i>Gastos adicionales<em>S/ 16.00</em></div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Funcionamiento -->
+  <article class="panel blanco">
+    <p class="etq">Programación</p>
+    <h2>Ciclo de <em>clasificación</em></h2>
+
+    <ol class="flujo">
+      <li><span class="p">1</span><b>Inicio</b>Se inicializan la ESP32, el sensor y los servos; el brazo queda en reposo.</li>
+      <li><span class="p r">2</span><b>Lectura</b>El sensor toma varias lecturas del color. Si ve la pared negra, no hay tomate.</li>
+      <li><span class="p">3</span><b>Desatorador</b>Si pasan más de 2 s sin tomate, un servo agita la tolva:
+        <div class="desatorador">
+          <div><b>&gt; 2 s</b><span>sin tomate</span></div>
+          <div><b>5 s</b><span>agitando</span></div>
+          <div><b>3</b><span>intentos máx.</span></div>
+        </div>
+      </li>
+      <li><span class="p r">4</span><b>Clasificación</b>El brazo toma el tomate, lo lleva a su cesta y vuelve a reposo.
+        <div class="cestas">
+          <span class="cesta"><svg style="color:var(--rojo)"><use href="#tomate"/></svg>Rojo</span>
+          <span class="cesta"><svg style="color:var(--amarillo)"><use href="#tomate"/></svg>Amarillo</span>
+          <span class="cesta"><svg style="color:var(--verde)"><use href="#tomate"/></svg>Verde</span>
+        </div>
+      </li>
+      <li><span class="p">!</span><b>Excepción</b>Lectura no válida o atasco persistente: el sistema se detiene y pide intervención.</li>
+    </ol>
+
+    <div class="wifi">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 18a28 28 0 0 1 40 0M10 25a19 19 0 0 1 28 0M16 32a10 10 0 0 1 16 0" fill="none" stroke="#c4262e" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="39" r="3.5" fill="#141414"/></svg>
+      <div><b>Dos ESP32 conectadas por WiFi.</b> La del brazo crea su propia red (sin internet) y recibe el color que envía la ESP32 del sensor, que confirma con un ACK.</div>
+    </div>
+  </article>
+
+  <!-- Pruebas -->
+  <article class="panel claro">
+    <p class="etq">Validación</p>
+    <h2>Protocolo de <em>pruebas</em></h2>
+
+    <table class="pruebas">
+      <thead><tr><th>Prueba</th><th>Criterio de aceptación</th></tr></thead>
+      <tbody>
+        <tr><td>Alimentación</td><td>Máximo 1 atasco cada 5 ciclos, resuelto por el desatorador.</td></tr>
+        <tr><td>Presentación individual</td><td>Un solo tomate en la zona de recogida en 9 de cada 10 ciclos.</td></tr>
+        <tr><td>Lectura de color</td><td>Rangos de rojo, amarillo y verde sin superponerse.</td></tr>
+        <tr><td>Manipulación</td><td>Recoge y suelta el tomate sin dejarlo caer ni dañarlo.</td></tr>
+        <tr><td>Clasificación</td><td>90 % o más en la cesta correcta.</td></tr>
+        <tr><td>Repetibilidad</td><td>Todo el lote sin reiniciar la ESP32.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="meta">
+      <div><b>30</b><span>tomates por lote</span></div>
+      <div><b>90 %</b><span>aciertos mínimos</span></div>
+      <div><b>3</b><span>colores</span></div>
+    </div>
+
+    <p class="cierre"><b>CherrySock · Grupo 1</b><br>Taller de Robótica — Prototipo académico de clasificación automática por color.</p>
+  </article>
+</section>
+
+<footer>CherrySock · Grupo 1 · Taller de Robótica</footer>
+
+</body>
+</html>
